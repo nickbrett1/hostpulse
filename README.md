@@ -16,6 +16,35 @@ This project includes the following capabilities:
 - **Buildkite Integration**: Runs CI on a self-hosted Buildkite agent instead of a metered cloud fleet. The pipeline and its GitHub webhook are created during generation, so there is no manual "set up project" step. It can coexist with an existing CI provider, so a repository can migrate without a flag day.
 - **Ruff (Python code quality)**: Adds fast, zero-configuration Python linting with Ruff (rules live in pyproject.toml [tool.ruff]). Lint locally with `ruff check`. Requires a Python devcontainer. The generated CI pipeline also runs `ruff check`.
 
+## What hostpulse does
+
+It polls the CPU percentage of each host over ssh (`/proc/stat` deltas on
+Linux, the second `top -l 2` sample on macOS) every `HOSTPULSE_INTERVAL`
+seconds and serves the newest answer from memory:
+
+| Path | Answer |
+|---|---|
+| `/healthz` | `{"status": "ok"}` - the server is alive; says nothing about the hosts |
+| `/hosts.json` | `{"generated_at": "...", "hosts": [{"name", "cpu_pct", "up", "error"}]}` |
+
+`cpu_pct` is 0-100. A host that cannot be reached reads `cpu_pct: 0` with
+`up: false` and the reason in `error` - never a stale number. `generated_at` is
+null until the first poll completes.
+
+`HOSTPULSE_HOSTS` takes `name` or `name=address` entries. A bare name is tried
+first (MagicDNS), then the fleet's known address
+(`hostpulse.poller.FLEET_ADDRESSES`), because MagicDNS answers with the tailnet
+address and a host running `tailscale ssh` refuses port 22 there by policy.
+
+```bash
+python -m hostpulse --once          # poll once and print the snapshot
+python -m hostpulse --transport streamable-http --port 8792
+```
+
+The consumer is pixeldash's Hostpulse screen (`hp.ryzen`, `hp.mac-studio`,
+`hp.hub`, `hp.tiny`), which fetches `http://192.168.1.69:8792/hosts.json`.
+
+
 ## Setup
 
 1. Clone the repository
