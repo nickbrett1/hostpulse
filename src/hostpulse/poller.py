@@ -24,6 +24,8 @@ FLEET_ADDRESSES = {
     "hub": "192.168.1.81",
     "tiny": "192.168.1.78",
     "mac-studio": "100.77.144.14",
+    # The NAS sshd is on 2222, not 22 - a host:port address (see split_port).
+    "nas": "192.168.1.2:2222",
 }
 
 

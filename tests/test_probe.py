@@ -111,3 +111,14 @@ def test_run_local_raises_with_the_last_error_line():
         assert "boom" in str(err)
     else:
         raise AssertionError("expected the failing command to raise")
+
+
+def test_split_port_reads_a_trailing_port_only():
+    from hostpulse.probe import split_port
+
+    assert split_port("192.168.1.2:2222") == ("192.168.1.2", ["-p", "2222"])
+    assert split_port("nas") == ("nas", [])
+    assert split_port("192.168.1.69") == ("192.168.1.69", [])
+    # An IPv6 literal has colons of its own and no port here.
+    assert split_port("fe80::1") == ("fe80::1", [])
+    assert split_port("[fe80::1]:2222") == ("fe80::1", ["-p", "2222"])

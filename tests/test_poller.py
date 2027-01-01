@@ -73,3 +73,10 @@ def test_start_polls_and_stop_is_idempotent():
     poller.stop()
     assert calls == ["hub"]
     assert poller.snapshot()["hosts"][0]["up"] is True
+
+
+def test_the_nas_fleet_address_carries_its_ssh_port():
+    # The NAS sshd listens on 2222; a bare `nas` name only works where ssh
+    # config knows that, so the fallback address spells the port out.
+    hosts = parse_hosts("nas")
+    assert hosts["nas"] == ["nas", "192.168.1.2:2222"]

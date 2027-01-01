@@ -78,12 +78,31 @@ def parse_cpu(output: str) -> int:
     return cpu_from_top(output)
 
 
+def split_port(address: str) -> tuple[str, list[str]]:
+    """`host:port` -> (host, ["-p", port]); anything else is passed through.
+
+    The NAS listens on 2222, not 22 - a port is the one thing an address can
+    carry that plain `ssh user@host` cannot express. An IPv6 literal has colons
+    of its own, so it counts as carrying a port only in the bracketed form that
+    scp uses, `[fe80::1]:2222`.
+    """
+    host, sep, port = address.rpartition(":")
+    if not sep or not host or not port.isdigit():
+        return address, []
+    if ":" in host:
+        if host.startswith("[") and host.endswith("]"):
+            return host[1:-1], ["-p", port]
+        return address, []
+    return host, ["-p", port]
+
+
 def run_ssh(
     address: str, command: str, *, user: str = "nick", timeout: float = 20.0
 ) -> str:
     """Run one command on a host and return its stdout."""
+    host, port_args = split_port(address)
     completed = subprocess.run(
-        ["ssh", *SSH_OPTIONS, f"{user}@{address}", command],
+        ["ssh", *SSH_OPTIONS, *port_args, f"{user}@{host}", command],
         capture_output=True,
         text=True,
         timeout=timeout,

@@ -36,6 +36,10 @@ first (MagicDNS), then the fleet's known address
 (`hostpulse.poller.FLEET_ADDRESSES`), because MagicDNS answers with the tailnet
 address and a host running `tailscale ssh` refuses port 22 there by policy.
 
+An address may carry a port, `192.168.1.2:2222` — the NAS sshd is not on 22, so
+its fleet entry is `nas: 192.168.1.2:2222` (the bare name `nas` still works
+where ssh config knows that host).
+
 The special address `local` runs the probe on hostpulse's own machine instead
 of over ssh: `ryzen=local,mac-studio,hub,tiny`. A container shares the kernel's
 `/proc/stat`, so the figure is the host's. This is how ryzen is polled - it has
@@ -47,7 +51,8 @@ python -m hostpulse --transport streamable-http --port 8792
 ```
 
 The consumer is pixeldash's Hostpulse screen (`hp.ryzen`, `hp.mac-studio`,
-`hp.hub`, `hp.tiny`), which fetches `http://192.168.1.69:8792/hosts.json`.
+`hp.hub`, `hp.tiny`, `hp.nas`), which fetches
+`http://192.168.1.69:8792/hosts.json`.
 
 
 ## Setup
