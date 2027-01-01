@@ -9,6 +9,7 @@ from hostpulse.probe import (
     parse_cpu,
     parse_proc_stat,
     probe_host,
+    run_local,
 )
 
 # 100 jiffies of work out of 1000 elapsed -> 10%.
@@ -94,3 +95,19 @@ def test_probe_host_reports_every_address_it_tried():
         raise AssertionError("expected every address to fail")
     assert "tiny" in message
     assert "192.168.1.78" in message
+
+
+def test_local_address_never_uses_the_ssh_runner():
+    def runner(address, command):
+        raise AssertionError("the local address must not go over ssh")
+
+    assert 0 <= probe_host(["local"], runner=runner) <= 100
+
+
+def test_run_local_raises_with_the_last_error_line():
+    try:
+        run_local("local", "echo boom >&2; exit 3")
+    except RuntimeError as err:
+        assert "boom" in str(err)
+    else:
+        raise AssertionError("expected the failing command to raise")

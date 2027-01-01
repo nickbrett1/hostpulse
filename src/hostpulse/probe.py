@@ -96,18 +96,44 @@ def run_ssh(
     return completed.stdout
 
 
+LOCAL_ADDRESS = "local"
+
+
+def run_local(_address: str, command: str, *, timeout: float = 20.0) -> str:
+    """Run the command on this machine - the `local` address.
+
+    A container shares the kernel's `/proc/stat`, so the numbers are the host's.
+    Needed for a machine that will not accept its own ssh key (ryzen has no
+    id_ed25519 in its own authorized_keys), so polling it would always fail.
+    """
+    completed = subprocess.run(
+        ["sh", "-c", command],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+    if completed.returncode != 0:
+        stderr = completed.stderr.strip().splitlines()
+        message = stderr[-1] if stderr else f"sh exited {completed.returncode}"
+        raise RuntimeError(message)
+    return completed.stdout
+
+
 def probe_host(addresses: Sequence[str], *, runner: Runner = run_ssh) -> int:
     """CPU percent from the first address that answers.
 
     Addresses are tried in order because MagicDNS answers with the tailnet
     address, and a host running `tailscale ssh` refuses port 22 there by
-    policy - the LAN address is the way in. When every address fails the error
-    names each one, so a stale address reads as a stale address.
+    policy - the LAN address is the way in. The special address `local` runs the
+    command here instead of over ssh. When every address fails the error names
+    each one, so a stale address reads as a stale address.
     """
     errors = []
     for address in addresses:
+        run = run_local if address.strip().lower() == LOCAL_ADDRESS else runner
         try:
-            return parse_cpu(runner(address, CPU_COMMAND))
+            return parse_cpu(run(address, CPU_COMMAND))
         except Exception as exc:  # noqa: BLE001 - any failure moves to the next address
             errors.append(f"{address}: {exc}")
     raise RuntimeError("; ".join(errors) or "no address configured")

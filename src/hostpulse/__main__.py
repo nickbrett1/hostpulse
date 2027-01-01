@@ -99,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--hosts",
         default="",
         help=(
-            "Comma separated hosts, `name` or `name=address` "
+            "Comma separated hosts, `name`, `name=address` or `name=local` "
             f"(default: {DEFAULT_HOSTS})."
         ),
     )

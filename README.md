@@ -36,6 +36,11 @@ first (MagicDNS), then the fleet's known address
 (`hostpulse.poller.FLEET_ADDRESSES`), because MagicDNS answers with the tailnet
 address and a host running `tailscale ssh` refuses port 22 there by policy.
 
+The special address `local` runs the probe on hostpulse's own machine instead
+of over ssh: `ryzen=local,mac-studio,hub,tiny`. A container shares the kernel's
+`/proc/stat`, so the figure is the host's. This is how ryzen is polled - it has
+no `id_ed25519` in its own `authorized_keys`, so it cannot ssh to itself.
+
 ```bash
 python -m hostpulse --once          # poll once and print the snapshot
 python -m hostpulse --transport streamable-http --port 8792
